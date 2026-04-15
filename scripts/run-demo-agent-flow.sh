@@ -16,6 +16,11 @@ set -a
 source "$ENV_FILE"
 set +a
 
+RAW_RESTART_COMMAND_JSON="$(sed -n 's/^PROTECTION_AGENT_RESTART_COMMAND_JSON=//p' "$ENV_FILE")"
+if [[ -n "$RAW_RESTART_COMMAND_JSON" ]]; then
+  export PROTECTION_AGENT_RESTART_COMMAND_JSON="$RAW_RESTART_COMMAND_JSON"
+fi
+
 DOCKER_BIN="${DOCKER_BIN:-$(command -v docker)}"
 PYTHON_BIN="${PYTHON_BIN:-$ROOT_DIR/.venv/bin/python}"
 UVICORN_BIN="${UVICORN_BIN:-$ROOT_DIR/.venv/bin/uvicorn}"
@@ -75,6 +80,40 @@ wait_for_http() {
   done
 
   echo "Timed out waiting for $label at $url" >&2
+  return 1
+}
+
+wait_for_seed_documents() {
+  local collection_name="$1"
+  local minimum_count="${2:-1}"
+  local attempts="${3:-30}"
+
+  for ((attempt = 1; attempt <= attempts; attempt += 1)); do
+    local count
+    count="$("$PYTHON_BIN" - "$PROTECTION_AGENT_MONGO_URI" "$PROTECTION_AGENT_MONGO_DATABASE" "$collection_name" <<'PY'
+from __future__ import annotations
+
+import sys
+from typing import Any
+
+from pymongo import MongoClient
+
+mongo_uri, database_name, collection_name = sys.argv[1], sys.argv[2], sys.argv[3]
+client: MongoClient[dict[str, Any]] = MongoClient(mongo_uri, serverSelectionTimeoutMS=5000)
+try:
+    count = client[database_name][collection_name].count_documents({})
+    print(count)
+finally:
+    client.close()
+PY
+)"
+    if [[ "$count" -ge "$minimum_count" ]]; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  echo "Timed out waiting for at least $minimum_count documents in $collection_name" >&2
   return 1
 }
 
@@ -251,6 +290,7 @@ start_agent_service() {
     --factory \
     --host 127.0.0.1 \
     --port 8010 \
+    --env-file "$ENV_FILE" \
     >"$AGENT_LOG" 2>&1 &
   AGENT_PID="$!"
   wait_for_http "http://127.0.0.1:8010/health" "protection-agent"
@@ -263,6 +303,7 @@ main() {
 
   wait_for_http "http://127.0.0.1:8000/health" "demo-api"
   wait_for_http "http://127.0.0.1:8001/health" "pseudonymization-proxy"
+  wait_for_seed_documents "users" 2
   start_agent_service
 
   print_url_json "http://127.0.0.1:8000/config" "Demo API Config Before Agent Run"

@@ -15,7 +15,7 @@ services:
     env_file:
       - demo/config/runtime/proxy.env
     volumes:
-      - ./demo/config/runtime/proxy-config.json:/app/runtime/proxy-config.json:ro
+      - ./demo/config/runtime:/app/runtime:ro
     depends_on:
       - mongo
     ports:

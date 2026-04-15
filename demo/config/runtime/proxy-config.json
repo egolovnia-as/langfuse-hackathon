@@ -3,7 +3,12 @@
     "list_users": {
       "enabled": true,
       "request_transforms": [],
-      "response_restore_fields": [],
+      "response_restore_fields": [
+        "address",
+        "email",
+        "full_name",
+        "phone"
+      ],
       "target": {
         "collection": "users",
         "database": "demo_users",
@@ -14,7 +19,12 @@
     "read_user": {
       "enabled": true,
       "request_transforms": [],
-      "response_restore_fields": [],
+      "response_restore_fields": [
+        "address",
+        "email",
+        "full_name",
+        "phone"
+      ],
       "target": {
         "collection": "users",
         "database": "demo_users",
@@ -24,8 +34,30 @@
     },
     "write_user": {
       "enabled": true,
-      "request_transforms": [],
-      "response_restore_fields": [],
+      "request_transforms": [
+        {
+          "action": "pseudonymize",
+          "field": "address"
+        },
+        {
+          "action": "pseudonymize",
+          "field": "email"
+        },
+        {
+          "action": "pseudonymize",
+          "field": "full_name"
+        },
+        {
+          "action": "pseudonymize",
+          "field": "phone"
+        }
+      ],
+      "response_restore_fields": [
+        "address",
+        "email",
+        "full_name",
+        "phone"
+      ],
       "target": {
         "collection": "users",
         "database": "demo_users",
