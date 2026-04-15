@@ -563,7 +563,7 @@ def _verify_route(config: AppConfig) -> dict[str, str]:
     if current_value is not None:
         verification["config_route"] = current_value
     if config.verify_url:
-        for attempt in range(1, 11):
+        for attempt in range(1, 21):
             try:
                 with urllib.request.urlopen(config.verify_url) as response:
                     payload = json.loads(response.read().decode("utf-8"))
@@ -584,7 +584,7 @@ def _verify_route(config: AppConfig) -> dict[str, str]:
             except (urllib.error.URLError, http.client.RemoteDisconnected) as error:
                 verification["verify_status"] = f"error:{error}"
                 verification["verify_attempts"] = str(attempt)
-                if attempt == 10:
+                if attempt == 20:
                     break
                 time.sleep(1)
     return verification

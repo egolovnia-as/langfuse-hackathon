@@ -1,15 +1,15 @@
 # langfuse-hack
 
 Vertical-slice bootstrap for an agentic data protection service. The repo now contains:
-- a draft CLI-triggered agent under `src/protection_agent`
-- a minimal FastAPI agent service entrypoint under `src/protection_agent/app.py`
+- a shared protection-agent runtime under `src/protection_agent`
+- a CLI entrypoint and a FastAPI HTTP service under `src/protection_agent/cli.py` and `src/protection_agent/app.py`
 - a Docker Compose demo environment with `demo-api`, `mongo`, `pseudonymization-proxy`, and `demo-seed`
-- a decision-logging baseline for significant implementation and remediation choices
+- SQLite-backed state and decision logging for significant implementation and remediation choices
 
 ## Current Scope
 - The agent inventories a predefined demo API, MongoDB, and pseudonymization proxy.
 - The agent analyzes persisted data surfaces, classifies fields as `pii` or `non-sensitive`, and plans or applies a bounded reroute remediation.
-- The deterministic classifier can optionally ask an OpenAI-compatible ChatGPT model to upgrade bounded findings from `non-sensitive` to `pii`. Downgrades stay disallowed.
+- The deterministic classifier can optionally ask an OpenAI-compatible ChatGPT model to upgrade bounded findings from `non-sensitive` to `pii`. Downgrades stay disallowed, and failures fall back to the deterministic result.
 - The protection-agent runtime can emit Langfuse traces for full runs, stage spans, and OpenAI generations when the standard `LANGFUSE_*` environment variables are configured.
 - The first remediation path rewrites `demo/config/runtime/demo-api.env` to switch the API from direct Mongo access to proxy-mediated access, then optionally restarts `demo-api`.
 - Significant decisions and tried options are persisted in SQLite and should also be reflected in docs when they affect operator workflow.
@@ -27,7 +27,8 @@ Vertical-slice bootstrap for an agentic data protection service. The repo now co
 3. Create the repo-local virtual environment with `uv`.
 4. Install the development dependencies into `./.venv`.
 5. Bring up the demo environment.
-6. Run the agent CLI against the demo stack.
+6. Run the local protection-agent service or CLI against the demo stack.
+7. Prefer the demo script for an end-to-end proof that the route switch and pseudonymized write both work.
 
 Example workflow after verifying paths:
 
@@ -54,13 +55,21 @@ Do not copy those commands blindly. Confirm that the resolved paths and command 
 ## Demo Wiring
 - `demo-api` listens on `http://127.0.0.1:8000` and starts in `DEMO_DATA_MODE=direct`.
 - `pseudonymization-proxy` listens on `http://127.0.0.1:8001`.
-- `protection-agent` can be served locally at `http://127.0.0.1:8010` and exposes `GET /health`, `GET /config`, and `POST /runs`.
+- `protection-agent` is served locally at `http://127.0.0.1:8010` and is not part of `docker compose` yet.
+- The service exposes `GET /health`, `GET /config`, and `POST /runs`.
+- `GET /config` returns the effective runtime config without exposing the LLM or Langfuse secrets.
 - Mongo is exposed on `mongodb://127.0.0.1:27017`, database `demo_users`, collection `users`.
 - The agent reads the API schema from `http://127.0.0.1:8000/openapi.json`.
 - The agent samples persisted Mongo documents directly when `PROTECTION_AGENT_MONGO_SAMPLE_SOURCE` is unset.
 - The agent only plans a reroute when the observed PII-derived proxy policy or the API route mode is out of date.
 - The agent applies the demo reroute by editing `demo/config/runtime/demo-api.env`, setting `DEMO_DATA_MODE=proxy`, and then recreating `demo-api` with `docker compose up -d --force-recreate --no-deps demo-api` if `PROTECTION_AGENT_REMEDIATION_MODE=apply`.
 - If `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` are set, the app traces end-to-end runs in Langfuse.
+
+## Environment Configuration
+- Copy `.env.example` to `.env` and fill in the keys you need for the current run mode.
+- `PROTECTION_AGENT_*` variables control the runtime, remediation behavior, and demo integration points.
+- `PROTECTION_AGENT_LLM_MODE=assist` enables bounded upgrade-only review through the configured OpenAI-compatible ChatGPT model.
+- `LANGFUSE_*` variables enable Langfuse tracing for end-to-end runs and nested spans.
 
 ## Demo Script
 Run the end-to-end demo flow with:
@@ -82,6 +91,7 @@ What it does:
 Notes:
 - the script expects `.env` to exist and uses the same variables as the rest of the repo
 - it resets the demo Mongo database and rewrites `demo/config/runtime/demo-api.env` plus `demo/config/runtime/proxy-config.json` to a baseline before running
+- it is the preferred smoke test because it shows the before-state, the remediation action, and the resulting pseudonymized raw write in one run
 
 ## Tooling Defaults
 - Python version: `3.13`
@@ -92,6 +102,7 @@ Notes:
 - Type checking: `mypy`
 - Tests: `pytest`, `pytest-asyncio`, `pytest-cov`
 - Container-backed integration tests: `testcontainers`
+- Generated Python cache artifacts such as `__pycache__/` and `*.pyc` are local-only and should not be committed.
 
 ## Decision Log
 ### Decision: use `uv` with a repo-local `.venv`

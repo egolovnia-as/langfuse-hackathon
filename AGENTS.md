@@ -3,7 +3,7 @@
 ## Operating Mode
 - Be direct and concise.
 - Treat the repo as a shared workspace. Do not revert or overwrite changes you did not make.
-- Start each new implementation session by reading `NEXT_STEPS.md` if it exists, then confirm whether the repo state still matches that handoff note.
+- Do not rely on committed handoff notes from previous sessions. Remove or refresh them if they become stale.
 - Before substantial work, analyze the broad scope, identify up to three tasks that can run in parallel, and delegate at most three subworkers.
 - Prefer the main thread plus one coding worker for heavy implementation work.
 - Use up to two extra workers only for exploration, checks, or straightforward integration tasks when parallelism is clearly useful.
