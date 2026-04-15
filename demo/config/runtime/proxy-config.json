@@ -1,0 +1,37 @@
+{
+  "operations": {
+    "list_users": {
+      "enabled": true,
+      "request_transforms": [],
+      "response_restore_fields": [],
+      "target": {
+        "collection": "users",
+        "database": "demo_users",
+        "kind": "mongo",
+        "vault_collection": "pseudonymization_vault"
+      }
+    },
+    "read_user": {
+      "enabled": true,
+      "request_transforms": [],
+      "response_restore_fields": [],
+      "target": {
+        "collection": "users",
+        "database": "demo_users",
+        "kind": "mongo",
+        "vault_collection": "pseudonymization_vault"
+      }
+    },
+    "write_user": {
+      "enabled": true,
+      "request_transforms": [],
+      "response_restore_fields": [],
+      "target": {
+        "collection": "users",
+        "database": "demo_users",
+        "kind": "mongo",
+        "vault_collection": "pseudonymization_vault"
+      }
+    }
+  }
+}

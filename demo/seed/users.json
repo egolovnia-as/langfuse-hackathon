@@ -1,0 +1,26 @@
+[
+  {
+    "id": "usr-0001",
+    "email": "alice@example.com",
+    "full_name": "Alice Example",
+    "phone": "+49-30-000-111",
+    "address": "Example Street 1, Berlin",
+    "created_at": "2026-04-15T08:30:00+00:00",
+    "preferences": {
+      "language": "en",
+      "marketing_opt_in": true
+    }
+  },
+  {
+    "id": "usr-0002",
+    "email": "bob@example.com",
+    "full_name": "Bob Example",
+    "phone": "+49-30-000-222",
+    "address": "Example Street 2, Berlin",
+    "created_at": "2026-04-15T09:15:00+00:00",
+    "preferences": {
+      "language": "de",
+      "marketing_opt_in": false
+    }
+  }
+]

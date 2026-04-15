@@ -1,0 +1,10 @@
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[lint]
+select = ["ANN", "ASYNC", "B", "E", "F", "I", "RUF", "UP"]
+ignore = ["ANN401", "E501"]
+
+[lint.per-file-ignores]
+"tests/**/*.py" = ["ANN201", "ANN202", "ANN204", "ANN401"]

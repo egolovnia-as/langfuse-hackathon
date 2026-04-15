@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.protection-agent/
+build/
+dist/
+htmlcov/
+*.egg-info/

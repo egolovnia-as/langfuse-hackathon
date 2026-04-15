@@ -1,0 +1,17 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY demo/requirements.txt /tmp/requirements.txt
+RUN python -m pip install --no-cache-dir -r /tmp/requirements.txt
+
+COPY demo/src /app/demo/src
+
+ENV PYTHONPATH=/app/demo/src
+
+RUN mkdir -p /app/runtime
+
+CMD ["python", "-m", "uvicorn", "demo_proxy.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8001"]

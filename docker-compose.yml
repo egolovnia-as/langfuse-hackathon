@@ -1,0 +1,51 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: langfuse-demo-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  pseudonymization-proxy:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile.proxy
+    container_name: langfuse-demo-proxy
+    env_file:
+      - demo/config/runtime/proxy.env
+    volumes:
+      - ./demo/config/runtime/proxy-config.json:/app/runtime/proxy-config.json:ro
+    depends_on:
+      - mongo
+    ports:
+      - "8001:8001"
+
+  demo-api:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile.api
+    container_name: langfuse-demo-api
+    env_file:
+      - demo/config/runtime/demo-api.env
+    depends_on:
+      - mongo
+      - pseudonymization-proxy
+    ports:
+      - "8000:8000"
+
+  demo-seed:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile.seed
+    container_name: langfuse-demo-seed
+    environment:
+      SEED_MONGO_URI: mongodb://mongo:27017
+      SEED_MONGO_DB: demo_users
+      SEED_DATA_PATH: /app/seed/users.json
+    depends_on:
+      - mongo
+    restart: "no"
+
+volumes:
+  mongo-data:
